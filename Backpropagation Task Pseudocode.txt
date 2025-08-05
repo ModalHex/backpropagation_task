@@ -1,0 +1,126 @@
+// Pseudocode for MLP Binary Classification with Backpropagation
+
+// 1. Initialize Network Parameters
+FUNCTION initialize_network()
+    SET input_size = 1  // Single feature
+    SET hidden_size = 4  // Hidden layer nodes
+    SET output_size = 1  // Binary classification
+    SET learning_rate = 0.01  // Initial learning rate
+    SET num_iterations = 1000  // Initial number of iterations
+    
+    // Initialize weights and biases randomly
+    SET W1 = random_matrix(hidden_size, input_size)  // Input to hidden weights
+    SET b1 = random_vector(hidden_size)  // Hidden biases
+    SET W2 = random_matrix(output_size, hidden_size)  // Hidden to output weights
+    SET b2 = random_vector(output_size)  // Output bias
+END FUNCTION
+
+// 2. Activation Functions
+FUNCTION sigmoid(x)
+    RETURN 1 / (1 + exp(-x))
+END FUNCTION
+
+FUNCTION sigmoid_derivative(x)
+    RETURN sigmoid(x) * (1 - sigmoid(x))
+END FUNCTION
+
+// Alternative activation function (e.g., ReLU)
+FUNCTION relu(x)
+    RETURN max(0, x)
+END FUNCTION
+
+FUNCTION relu_derivative(x)
+    IF x > 0 THEN
+        RETURN 1
+    ELSE
+        RETURN 0
+    END IF
+END FUNCTION
+
+// 3. Forward Propagation
+FUNCTION forward_propagation(X, W1, b1, W2, b2, activation_function)
+    // Hidden layer
+    SET Z1 = W1 * X + b1
+    SET A1 = activation_function(Z1)  // Apply activation (sigmoid or ReLU)
+    
+    // Output layer
+    SET Z2 = W2 * A1 + b2
+    SET A2 = sigmoid(Z2)  // Sigmoid for binary classification
+    
+    RETURN A2, Z1, A1, Z2
+END FUNCTION
+
+// 4. Backward Propagation
+FUNCTION backward_propagation(X, y, A2, Z1, A1, Z2, W1, W2, activation_derivative)
+    // Compute gradients
+    SET error_output = A2 - y
+    SET delta_output = error_output * sigmoid_derivative(Z2)
+    
+    SET error_hidden = W2^T * delta_output
+    SET delta_hidden = error_hidden * activation_derivative(Z1)
+    
+    // Compute weight and bias gradients
+    SET dW2 = delta_output * A1^T
+    SET db2 = delta_output
+    SET dW1 = delta_hidden * X^T
+    SET db1 = delta_hidden
+    
+    RETURN dW1, db1, dW2, db2
+END FUNCTION
+
+// 5. Training Loop
+FUNCTION train_MLP(X, y, learning_rate, num_iterations, hidden_size, activation_function)
+    // Initialize network
+    INITIALIZE W1, b1, W2, b2 = initialize_network(hidden_size)
+    
+    FOR iteration FROM 1 TO num_iterations
+        // Forward propagation
+        SET A2, Z1, A1, Z2 = forward_propagation(X, W1, b1, W2, b2, activation_function)
+        
+        // Backward propagation
+        SET dW1, db1, dW2, db2 = backward_propagation(X, y, A2, Z1, A1, Z2, W1, W2, activation_derivative)
+        
+        // Update weights and biases
+        SET W1 = W1 - learning_rate * dW1
+        SET b1 = b1 - learning_rate * db1
+        SET W2 = W2 - learning_rate * dW2
+        SET b2 = b2 - learning_rate * db2
+    END FOR
+    
+    RETURN W1, b1, W2, b2
+END FUNCTION
+
+// 6. Experimentation
+FUNCTION experiment()
+    // Experiment with different learning rates
+    FOR learning_rate IN [0.001, 0.01, 0.1]
+        CALL train_MLP(X, y, learning_rate, num_iterations, hidden_size=4, activation_function=sigmoid)
+        // Record and compare loss/accuracy
+        PRINT "Learning rate:", learning_rate, "Performance: [Loss/Accuracy]"
+    END FOR
+    
+    // Experiment with different iterations
+    FOR num_iterations IN [500, 1000, 2000]
+        CALL train_MLP(X, y, learning_rate=0.01, num_iterations, hidden_size=4, activation_function=sigmoid)
+        // Record and compare loss/accuracy
+        PRINT "Iterations:", num_iterations, "Performance: [Loss/Accuracy]"
+    END FOR
+    
+    // Experiment with different hidden layer sizes
+    FOR hidden_size IN [2, 4, 8]
+        CALL train_MLP(X, y, learning_rate=0.01, num_iterations=1000, hidden_size, activation_function=sigmoid)
+        // Record and compare loss/accuracy
+        PRINT "Hidden size:", hidden_size, "Performance: [Loss/Accuracy]"
+    END FOR
+    
+    // Experiment with ReLU activation
+    CALL train_MLP(X, y, learning_rate=0.01, num_iterations=1000, hidden_size=4, activation_function=relu)
+    // Record and compare loss/accuracy
+    PRINT "Activation: ReLU, Performance: [Loss/Accuracy]"
+END FUNCTION
+
+// Comments on Experiments
+// - Learning rates: 0.01 often balances convergence speed and stability. 0.1 may cause overshooting, 0.001 converges slowly.
+// - Iterations: 1000 iterations often suffice for convergence; 500 may underfit, 2000 may overfit or waste computation.
+// - Hidden nodes: 4 nodes provide decent capacity; 2 may underfit, 8 may overfit or increase training time.
+// - Activation (ReLU vs Sigmoid): ReLU may improve convergence for deep networks but requires careful initialization to avoid dead neurons.
